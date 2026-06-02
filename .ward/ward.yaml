@@ -1,0 +1,80 @@
+# Per-repo command allowlist for otel-a2a-relay.
+#
+# This is the canonical home (coilyco-flight-deck repos route dev verbs through
+# `ward`, the contributor-facing cli-guard gate). `.coily/coily.yaml` is kept in
+# parallel as a transition bridge until the `ward` binary is installed
+# fleet-wide; both files use the same cli-guard repocfg schema and ward honors
+# either. Operator/deploy verbs (helm install, kubectl, ssh) stay in coily and
+# are NOT added here - ward never grows ops verbs.
+#
+# `ward lint` enforces: each command's `run` equals `make <verb>`, the Makefile
+# declares that target, and the description equals the target's `## desc`
+# auto-help comment. Keep all three in sync.
+
+commands:
+  test-core:
+    run: make test-core
+    description: Run the core/ pytest suite (covers tracing, span store, corpus).
+  test-channels:
+    run: make test-channels
+    description: Run the channels/ pytest suite (ids, models, onboarding, router shape).
+  test-arize-phoenix:
+    run: make test-arize-phoenix
+    description: Run the arize_phoenix/ pytest suite.
+  test-tempo-grafana:
+    run: make test-tempo-grafana
+    description: Run the tempo_grafana/ pytest suite.
+  test:
+    run: make test
+    description: Run all member-package pytest suites.
+  lint:
+    run: make lint
+    description: Run ruff + mypy across the workspace.
+  fmt:
+    run: make fmt
+    description: Format with ruff.
+  sync:
+    run: make sync
+    description: uv sync --all-packages.
+  phoenix-fg:
+    run: make phoenix-fg
+    description: Run `phoenix serve` in foreground. Backs the sequencing-gate harness re-run.
+  phoenix-harness:
+    run: make phoenix-harness
+    description: Post the worked-example trace to a running Phoenix. Validates protocol shape end-to-end.
+  protocol-decisions:
+    run: make protocol-decisions
+    description: Regenerate docs/protocol-decisions.md from docs/protocol.md git blame.
+  protocol-decisions-check:
+    run: make protocol-decisions-check
+    description: Exit non-zero if docs/protocol-decisions.md is stale vs current git blame.
+  gif-fixture-update-ci-replay:
+    run: make gif-fixture-update-ci-replay
+    description: Local docker replay of the regen-gif-baseline workflow's regen step.
+  protocol-artifacts:
+    run: make protocol-artifacts
+    description: Emit JSON Schema + OTel semconv from docs/protocol.md's attribute registry.
+  protocol-artifacts-check:
+    run: make protocol-artifacts-check
+    description: Exit non-zero if docs/generated/ is stale vs docs/protocol.md.
+  phoenix-up:
+    run: make phoenix-up
+    description: docker compose up -d for the always-on Phoenix stack.
+  phoenix-down:
+    run: make phoenix-down
+    description: Stop the always-on Phoenix stack, preserve the data volume.
+  phoenix-clean:
+    run: make phoenix-clean
+    description: Stop the always-on Phoenix stack and wipe its data volume.
+  phoenix-logs:
+    run: make phoenix-logs
+    description: Follow logs for the always-on Phoenix stack.
+  phoenix-status:
+    run: make phoenix-status
+    description: docker compose ps for the always-on Phoenix stack.
+
+# Catalog metadata stays in `.coily/coily.yaml` during the transition: this
+# repo's pre-commit hooks (catalog-block-present, check-coily-yaml) key off that
+# file, and the cross-repo catalog graph reads it. Duplicating the block here
+# would risk double-registration and drift. It migrates to this file when the
+# hooks repoint to `.ward/ward.yaml` fleet-wide.

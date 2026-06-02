@@ -79,10 +79,14 @@ Exercise: `coily exec test-tempo-grafana`.
   - `orchestrator.step.<n>` (per-step subtrees)
   - `orchestrator.acceptance` (decision + reason + criterion + score)
 
+## Deploy
+
+The relay's deploy surface (Dockerfile, Helm chart, homelab manifests) lives in a separate repo, [otel-a2a-relay-deploy](https://forgejo.coilysiren.me/coilyco-bridge/otel-a2a-relay-deploy), which consumes the `otel-a2a-relay-core` package. Relay-only v1, backend-agnostic (spans to the in-cluster SigNoz collector). channels and the Phoenix / Tempo harnesses are not deployed. Tracking: otel-a2a-relay#25.
+
 ## See also
 
 - [README.md](../README.md) - human-facing intro and quickstart.
 - [AGENTS.md](../AGENTS.md) - agent-facing operating rules.
-- [.coily/coily.yaml](../.coily/coily.yaml) - allowlisted commands. Agents route through coily, not bare `make` / `uv` / `python`.
+- [.ward/ward.yaml](../.ward/ward.yaml) - canonical allowlisted commands (ward gate); [.coily/coily.yaml](../.coily/coily.yaml) is the transition bridge. Agents route through the gate, not bare `make` / `uv` / `python`.
 
 Cross-reference convention from [coilysiren/coilyco-ai#313](https://github.com/coilysiren/coilyco-ai/issues/313). This repo is the worked example.

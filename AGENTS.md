@@ -6,7 +6,11 @@ See `../AGENTS.md` for workspace-level conventions (git workflow, test/lint auto
 
 ## Allowlisted commands
 
-Agents cannot run bare `make`, `uv`, `python`, or `docker compose` in this repo. Route every command through coily, which reads [.coily/coily.yaml](.coily/coily.yaml). Current verbs: `test-core`, `test-arize-phoenix`, `test-tempo-grafana`, `test-all`, `lint`, `fmt`, `sync`. Add new verbs to that file before invoking them; do not bypass.
+Agents cannot run bare `make`, `uv`, `python`, or `docker compose` in this repo. Route every dev command through the cli-guard gate, which reads the repo allowlist.
+
+This is a coilyco-flight-deck repo, so the canonical allowlist is [`.ward/ward.yaml`](.ward/ward.yaml) (the contributor-facing `ward` gate). [`.coily/coily.yaml`](.coily/coily.yaml) is kept in parallel as a transition bridge until the `ward` binary is installed fleet-wide, and is what runs locally today (`coily exec <verb>`). Keep the two `commands:` blocks in sync; `ward lint` checks each verb against the Makefile (`run` == `make <verb>`, description == the target's `## desc`).
+
+Dev verbs: `sync`, `test`, `test-core`, `test-channels`, `test-arize-phoenix`, `test-tempo-grafana`, `lint`, `fmt`, and the phoenix/protocol harness verbs. Add new verbs to both files before invoking them; do not bypass.
 
 ## Public repo
 
@@ -65,10 +69,14 @@ Protocol versions live in the doc heading (`# Protocol vX.Y`). Bump on any spec-
 
 The relay binary itself will get its own semver once there is a binary. For now the protocol version is the only version that matters.
 
+## Deploy
+
+The relay's deploy surface (Dockerfile, Helm chart, homelab manifests) lives in its own repo, [otel-a2a-relay-deploy](https://forgejo.coilysiren.me/coilyco-bridge/otel-a2a-relay-deploy), which consumes the `otel-a2a-relay-core` package. This repo is the relay source and stays unaware of how it is deployed (and the infrastructure repo, a parent of both, stays unaware of o2r). Do not add a Dockerfile or chart here. Tracking: otel-a2a-relay#25.
+
 ## See also
 
 - [README.md](README.md) - human-facing intro and quickstart.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
-- [.coily/coily.yaml](.coily/coily.yaml) - allowlisted commands. Agents route through coily, not bare `make` / `uv` / `python`.
+- [.ward/ward.yaml](.ward/ward.yaml) - canonical allowlisted commands (ward gate); [.coily/coily.yaml](.coily/coily.yaml) is the transition bridge. Agents route through the gate, not bare `make` / `uv` / `python`.
 
 Cross-reference convention from [coilysiren/coilyco-ai#313](https://github.com/coilysiren/coilyco-ai/issues/313). This repo is the worked example.

@@ -129,6 +129,10 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 make luca-demo
 
 The same flow runs in CI on every push (`.github/workflows/luca-demo.yml`), with Phoenix in CI as a background process. The built `dist/` is uploaded as a workflow artifact. See [`examples/luca-flow/README.md`](examples/luca-flow/README.md) for the choreography and validation rules.
 
+## Deploy
+
+The relay deploys to Kubernetes via a separate repo, [otel-a2a-relay-deploy](https://forgejo.coilysiren.me/coilyco-bridge/otel-a2a-relay-deploy): the Dockerfile, the Helm chart, and the homelab manifests. It consumes the `otel-a2a-relay-core` package published from here, so this repo stays focused on the protocol, the relay, and the harnesses. Tracking: [otel-a2a-relay#25](https://forgejo.coilysiren.me/coilyco-flight-deck/otel-a2a-relay/issues/25).
+
 ## Related
 
 Operator CLI: [`coily channel`](https://github.com/coilysiren/coily) once that side catches up. Origin discussion: [coilysiren/coilyco-ai#24](https://github.com/coilysiren/coilyco-ai/issues/24).
@@ -137,7 +141,7 @@ Operator CLI: [`coily channel`](https://github.com/coilysiren/coily) once that s
 
 - [AGENTS.md](AGENTS.md) - agent-facing operating rules.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
-- [.coily/coily.yaml](.coily/coily.yaml) - allowlisted commands. Agents route through coily, not bare `make` / `uv` / `python`.
+- [.ward/ward.yaml](.ward/ward.yaml) - canonical allowlisted commands (ward gate); [.coily/coily.yaml](.coily/coily.yaml) is the transition bridge. Agents route through the gate, not bare `make` / `uv` / `python`.
 
 Cross-reference convention from [coilysiren/coilyco-ai#313](https://github.com/coilysiren/coilyco-ai/issues/313). This repo is the worked example.
 
