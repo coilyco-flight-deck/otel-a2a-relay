@@ -73,6 +73,15 @@ commands:
   phoenix-status:
     run: make phoenix-status
     description: docker compose ps for the always-on Phoenix stack.
+  helm-lint-core:
+    run: make helm-lint-core
+    description: Lint the core relay Helm chart (core/chart).
+  helm-template-core:
+    run: make helm-template-core
+    description: Render the core relay Helm chart to stdout (core/chart).
+  image-core:
+    run: make image-core
+    description: Build the core relay container image from core/Dockerfile.
 
 # Catalog metadata for the cross-repo knowledge graph.
 # Schema: coilysiren/coilyco-ai#420 (tracker).

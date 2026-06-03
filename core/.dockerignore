@@ -1,0 +1,10 @@
+# Keep the build context minimal. The image needs only pyproject.toml,
+# README.md, and src/; everything below is excluded.
+.venv/
+**/__pycache__/
+**/*.pyc
+tests/
+chart/
+docs/
+Dockerfile
+.dockerignore

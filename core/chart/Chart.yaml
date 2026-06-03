@@ -1,0 +1,19 @@
+apiVersion: v2
+name: otel-a2a-relay
+description: A Helm chart for the otel-a2a-relay (o2r) agent-activity relay, served over HTTP on Kubernetes. Translates A2A traffic into OTel spans and exports them to any OTLP/HTTP collector.
+type: application
+version: 0.1.0
+appVersion: "0.3.0"
+home: https://forgejo.coilysiren.me/coilyco-flight-deck/otel-a2a-relay
+sources:
+  - https://forgejo.coilysiren.me/coilyco-flight-deck/otel-a2a-relay
+keywords:
+  - opentelemetry
+  - otel
+  - a2a
+  - agent
+  - tracing
+  - relay
+maintainers:
+  - name: coilysiren
+    url: https://github.com/coilysiren

@@ -1,0 +1,30 @@
+{{ include "otel-a2a-relay.fullname" . }} is deployed.
+
+The relay speaks JSON-RPC 2.0 over HTTP on port {{ .Values.service.port }}.
+Health: GET /healthz   Discovery: GET /peers   Tasks: GET /tasks
+
+In-cluster endpoint:
+  http://{{ include "otel-a2a-relay.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+
+Spans export to:
+  {{ .Values.otlp.endpoint | default "(OTEL_EXPORTER_OTLP_ENDPOINT unset - relay emits nowhere)" }}
+
+{{- if include "otel-a2a-relay.peersEnabled" . }}
+
+Peer registry is sourced from Secret {{ include "otel-a2a-relay.peersSecretName" . }} (key `peers`).
+{{- else }}
+
+No peer registry configured: the relay synthesizes completed Tasks and still
+emits one routed span per hop. Set relay.peers or relay.existingSecret to wire
+cross-host peers.
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+
+External endpoint:
+  http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.host }}/
+{{- else }}
+
+Port-forward to reach it locally:
+  kubectl port-forward svc/{{ include "otel-a2a-relay.fullname" . }} {{ .Values.service.port }}:{{ .Values.service.port }}
+{{- end }}

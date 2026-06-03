@@ -8,6 +8,7 @@
   gif-fixture-update gif-fixture-update-ci-replay \
   protocol-decisions protocol-decisions-check \
   protocol-artifacts protocol-artifacts-check \
+  helm-lint-core helm-template-core image-core \
   status
 
 # ----------------------------------------------------------------------
@@ -159,6 +160,21 @@ protocol-artifacts: ## Emit JSON Schema + OTel semconv from docs/protocol.md's a
 
 protocol-artifacts-check: ## Exit non-zero if docs/generated/ is stale vs docs/protocol.md.
 	uv run python scripts/emit_protocol_artifacts.py --check
+
+# ----------------------------------------------------------------------
+# Deploy artifacts (core relay: in-tree Helm chart + image)
+# ----------------------------------------------------------------------
+# The chart and Dockerfile live in-tree under core/ so they version with the
+# code. Packaged + published to the homelab OCI registry by CI; the GitOps
+# deployment state lives in the coilyco-bridge/deploy repo.
+helm-lint-core: ## Lint the core relay Helm chart (core/chart).
+	helm lint core/chart
+
+helm-template-core: ## Render the core relay Helm chart to stdout (core/chart).
+	helm template o2r core/chart
+
+image-core: ## Build the core relay container image from core/Dockerfile.
+	docker build -f core/Dockerfile -t otel-a2a-relay-core:dev core
 
 # ----------------------------------------------------------------------
 # Help

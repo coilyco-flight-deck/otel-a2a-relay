@@ -1,0 +1,137 @@
+replicaCount: 1
+
+image:
+  repository: docker.io/coilysiren/otel-a2a-relay
+  tag: ""  # defaults to .Chart.appVersion
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+  # The relay never calls the Kubernetes API, so do not mount a token.
+  automountServiceAccountToken: false
+
+# Old ReplicaSets the Deployment keeps around for rollback.
+revisionHistoryLimit: 3
+
+# Grace period for the pod to shut down cleanly before SIGKILL.
+terminationGracePeriodSeconds: 30
+
+# Labels merged onto every rendered resource.
+commonLabels: {}
+
+# Annotations merged onto every rendered resource.
+commonAnnotations: {}
+
+podAnnotations: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  type: ClusterIP
+  port: 8080
+
+# Relay configuration. These map to the relay's env vars (OTEL_A2A_RELAY_*).
+relay:
+  # Star-topology enforcement. When true, only the orchestrator role may
+  # target peers other than itself. Off by default (legacy dogfood behavior).
+  starEnforce: false
+
+  # Peer registry: an `A=https://a.example,B=https://b.example` string passed
+  # to OTEL_A2A_RELAY_PEERS. Cross-host peers (e.g. a Beelink SER8) register
+  # here by their tailnet URL. Tailnet FQDNs are sensitive, so the registry is
+  # delivered as a Secret, never a hardcoded value:
+  #   - set `peers` inline and the chart creates a Secret with key `peers`, or
+  #   - set `existingSecret` to a Secret that already holds the registry under
+  #     key `peers` (e.g. materialized from SSM by an ExternalSecret).
+  # Leave both empty for a peerless relay: it synthesizes completed Tasks and
+  # still emits one routed span per hop.
+  peers: ""
+  existingSecret: ""
+
+# OTLP/HTTP collector the relay exports spans to (OTEL_EXPORTER_OTLP_ENDPOINT).
+# Defaults to the homelab's in-cluster SigNoz OTel collector so a bare install
+# on the cluster just works. Point it anywhere OTLP/HTTP-native to override.
+otlp:
+  endpoint: http://signoz-otel-collector.observability.svc.cluster.local:4318
+
+ingress:
+  enabled: false
+  className: ""
+  host: o2r.example.com
+  annotations: {}
+  tls: false
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+resources:
+  limits:
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+# Health probes. Each block is passed straight through to the container.
+# Override the whole block to change probe style, or set it to {} (or null)
+# to disable that probe. The relay serves GET /healthz, so probes hit it.
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+readinessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 5
+# Off by default. Fill in a probe block to gate startup before liveness runs.
+startupProbe: {}
+
+# Extra env vars appended to the container. List of standard env entries.
+extraEnv: []
+# Extra envFrom sources for the container. List of standard envFrom entries.
+extraEnvFrom: []
+
+# Extra volumes and mounts.
+extraVolumes: []
+extraVolumeMounts: []
+
+# Container lifecycle hooks, rendered as the `lifecycle:` block when set.
+lifecycleHooks: {}
+
+# Override the container entrypoint and arguments. Empty means use the image defaults.
+command: []
+args: []
+
+# PodDisruptionBudget. Set one of minAvailable / maxUnavailable when enabled.
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+  maxUnavailable: ""
+
+# NetworkPolicy. When on, allows DNS egress, HTTPS + OTLP egress (peer forward
+# + span export), and ingress to the http port from anywhere in the cluster.
+networkPolicy:
+  enabled: false
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

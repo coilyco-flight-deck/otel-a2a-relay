@@ -1,0 +1,40 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "otel-a2a-relay.fullname" . }}
+  labels:
+    {{- include "otel-a2a-relay.labels" . | nindent 4 }}
+  {{- with .Values.commonAnnotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "otel-a2a-relay.selectorLabels" . | nindent 6 }}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # Allow A2A traffic to the http port from anywhere in the cluster.
+    - ports:
+        - protocol: TCP
+          port: 8080
+  egress:
+    # DNS resolution.
+    - ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Span export to the OTLP/HTTP collector, peer forwarding over the
+    # tailnet (peer relays on :8080), and HTTPS out (TLS peers, SSM).
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 4318
+        - protocol: TCP
+          port: 8080
+{{- end }}

@@ -71,7 +71,9 @@ The relay binary itself will get its own semver once there is a binary. For now 
 
 ## Deploy
 
-The relay's deploy surface (Dockerfile, Helm chart, homelab manifests) lives in its own repo, [otel-a2a-relay-deploy](https://forgejo.coilysiren.me/coilyco-bridge/otel-a2a-relay-deploy), which consumes the `otel-a2a-relay-core` package. This repo is the relay source and stays unaware of how it is deployed (and the infrastructure repo, a parent of both, stays unaware of o2r). Do not add a Dockerfile or chart here. Tracking: otel-a2a-relay#25.
+Each layer's deploy artifacts live **in-tree** so they version with the code: the chart in `<layer>/chart/`, the Dockerfile in `<layer>/`. The core relay ships `core/chart/` + `core/Dockerfile` (build context `core/`; the image installs `otel-a2a-relay-core` from the surrounding source, not a git ref). The packaged chart and image are published to the homelab OCI registry by CI. Validate locally through the gate: `helm-lint-core`, `helm-template-core`, `image-core`.
+
+Only the GitOps deployment **state** (per-env values, namespace, tailnet exposure, the ArgoCD `Application`) lives outside this repo, in [coilyco-bridge/deploy](https://forgejo.coilysiren.me/coilyco-bridge/deploy); it references the OCI-published chart. This reverses the older "deploy surface lives in its own repo, do not add a Dockerfile or chart here" rule (otel-a2a-relay#25). Tracking: otel-a2a-relay#45.
 
 ## See also
 
