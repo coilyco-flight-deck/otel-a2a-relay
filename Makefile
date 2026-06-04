@@ -6,6 +6,7 @@
   phoenix-up phoenix-down phoenix-clean phoenix-logs phoenix-status \
   luca-demo luca-test luca-snapshots-update \
   gif-fixture-update gif-fixture-update-ci-replay \
+  channel-capture gif-real-update \
   protocol-decisions protocol-decisions-check \
   protocol-artifacts protocol-artifacts-check \
   helm-lint-core helm-template-core image-core \
@@ -134,6 +135,17 @@ gif-fixture-update:
 # instead of pushing experimental workflow changes through CI.
 gif-fixture-update-ci-replay: ## Local docker replay of the regen-gif-baseline workflow's regen step.
 	scripts/replay_regen_gif_baseline.sh
+
+# Re-freeze the real-run span fixture from a live Agent Channel. Needs the
+# o2r CLI authenticated (SSM token + tailnet). Sanitizes before writing;
+# the committed fixture never carries IPs or host FQDNs. Defaults to DWUW.
+channel-capture: ## Re-freeze the real-run span fixture from a live channel (default DWUW) via the o2r CLI.
+	cd arize_phoenix && uv run python -m tests.fixtures.capture_channel
+
+# Render assets/real-session-topology.gif from the frozen real-run fixture.
+# Deterministic and offline, the same way gif-fixture-update is.
+gif-real-update: ## Render assets/real-session-topology.gif from the frozen real-run fixture.
+	cd arize_phoenix && uv run python -m tests.fixtures.regen_real_session_gif
 
 # ----------------------------------------------------------------------
 # LUCA-flow demo (backend-agnostic; uses whichever collector is up)

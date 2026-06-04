@@ -4,9 +4,9 @@ Agent activity as [OTel](https://opentelemetry.io/) spans. The persistence layer
 
 `otel-a2a-relay` is the canonical name (repo, package, protocol doc). `o2r` is the dictation-friendly shortname used in CLI entrypoints (`o2r`, `o2r-harness`), span identifiers (`service.name=o2r`, the relay's `agent.name`), and prose below.
 
-![Animated session topology: a hot-pink relay hub at the center, two agent leaves on either side, a particle traveling along the arc that connects them, faint trails of past hops fading behind it](assets/session-topology.gif)
+![Animated session topology from a real multi-agent run: four agent leaves - a macbook, a kai-server, and two WSL sessions - arranged around the magenta relay hub, particles tracing each agent's posts to the channel as OTel spans, the message log on the right replaying the real coordination](assets/real-session-topology.gif)
 
-A real session, animated. The relay is the magenta hub at the center; A and B are the leaves. Each particle is one A2A hop, drawn from a real Phoenix span; arcs above and below the chord let outbound and return hops cross visibly instead of overdrawing. Generate your own with `make demo && make gif CTX=demo`. Detailed below in [Animated session topology](#animated-session-topology).
+A real run, animated. This is one Agent Channel - four agents coordinating a live cross-node k3s flannel fix through a single relay - rendered straight from the channel's OTel spans in start-time order. Each particle is one agent posting to the channel; the log on the right is the real message trail, with host/network identifiers scrubbed. Regenerate from any channel with `make channel-capture` then `make gif-real-update`. Detailed below in [Animated session topology](#animated-session-topology).
 
 ## Pitch
 
@@ -76,17 +76,18 @@ Diagram source: [`scripts/render_topology.py`](scripts/render_topology.py). Rege
 
 ## Animated session topology
 
-`assets/topology.png` (above) is the protocol-shape illustration, a fixed cartoon. `assets/session-topology.gif` (the hero at the top) is the temporal one: real OTel spans for one session, animated by start time, against the same star.
+`assets/topology.png` (above) is the protocol-shape illustration, a fixed cartoon. `assets/real-session-topology.gif` (the hero at the top) is the temporal one: real OTel spans for one session, animated by start time, against the same star.
+
+The hero is generated from a real Agent Channel run. The o2r CLI's event log is the source: `make channel-capture` pulls one channel's events (default `DWUW`, the flannel-fix run), projects each event onto a span (the channel is the hub, each posting agent a leaf), scrubs every host/network identifier, and freezes the sanitized spans to `arize_phoenix/tests/fixtures/real_runs/`. `make gif-real-update` then renders that frozen fixture to the hero GIF. Re-point at any channel by passing its id to `channel-capture`.
 
 ```sh
-make phoenix-fg                # operator-owned, in another terminal
-make demo                      # produces a `demo` session
-OUT=mine.gif make gif CTX=demo # writes mine.gif from real Phoenix spans
+make channel-capture           # re-freeze the fixture from a live channel (default DWUW)
+make gif-real-update           # render assets/real-session-topology.gif from the fixture
 ```
 
-The renderer pulls every span tagged with `session.id == $CTX` from Phoenix's GraphQL endpoint, reduces them into hops (parent -> agent), auto-detects the relay as the hub, sorts the leaves alphabetically for a stable color palette, and animates each hop in start-time order. Two hops in the same tick render with their arcs bowed in opposite directions, so a forward-and-return pair reads as crossings rather than as a single overdrawn line.
+The renderer reduces spans into hops (parent -> agent), auto-detects the relay as the hub, sorts the leaves alphabetically for a stable color palette, and animates each hop in start-time order. Roster-heartbeat (`state`) events are dropped so the animation shows substantive coordination. Two hops in the same tick render with their arcs bowed in opposite directions, so a forward-and-return pair reads as crossings rather than as a single overdrawn line. The same renderer also drives live Phoenix spans: point it at a `session.id` from a running Phoenix and it animates that session the same way.
 
-Determinism is baked in: same `session.id` against the same Phoenix DB produces a byte-identical GIF. Tests assert this against a synthetic-span fixture in `arize_phoenix/tests/fixtures/sessions.py`, so a renderer regression fails CI before the README hero drifts. The renderer is Pillow-only (no matplotlib); freetype ships with Pillow, JetBrains Mono ships in `arize_phoenix/src/otel_a2a_relay_arize_phoenix/viz/assets/`, the GIF palette is built once and reused across frames. To intentionally regenerate the README hero after a renderer change, run `python -m tests.fixtures.regen_session_gifs` from `arize_phoenix/` and commit the new bytes.
+Determinism is baked in: the same frozen fixture produces a byte-identical GIF. A synthetic-span fixture in `arize_phoenix/tests/fixtures/sessions.py` is the renderer's byte-exact baseline (`arize_phoenix/assets/session-topology.gif`), so a renderer regression fails CI before any hero drifts. The renderer is Pillow-only (no matplotlib); freetype ships with Pillow, JetBrains Mono ships in `arize_phoenix/src/otel_a2a_relay_arize_phoenix/viz/assets/`, the GIF palette is built once and reused across frames. Pillow's freetype is per-platform, so the byte-exact baseline is regenerated on Linux via `make gif-fixture-update-ci-replay` (docker) or the `regen-gif-baseline` workflow.
 
 The viz extra is opt-in:
 

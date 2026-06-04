@@ -39,6 +39,7 @@ Exercise: `coily exec test-arize-phoenix`.
 - **`o2r-phoenix-bootstrap`**: idempotent provisioning of annotation configs (`relay_failure_class`, `task_outcome_correct`) and datasets (`relay-decisions-golden`, `relay-failures-regression`) via Phoenix REST API.
 - **`o2r-view`**: reduces Phoenix session spans to a readable per-hop log with agent tagging and event details.
 - **GIF rendering** of session topologies from real Phoenix spans, with temporal animation. Same `session.id` produces byte-identical GIFs (deterministic). Pillow renderer with embedded JetBrains Mono font, optional `viz` extra.
+- **Real-run hero GIF** from an Agent Channel. `make channel-capture` pulls one channel's event log via the o2r CLI, projects each event onto a span (channel as hub, posting agents as leaves), scrubs host/network identifiers, and freezes the sanitized spans to `arize_phoenix/tests/fixtures/real_runs/`; `make gif-real-update` renders `assets/real-session-topology.gif` (the README hero) from that frozen fixture. Roster-heartbeat (`state`) events are filtered to the substantive hops. The scrub gate (`channels.assert_clean`) blocks any IP / tailnet host from reaching an on-screen label.
 - **REST + GraphQL query helpers** for Phoenix.
 
 ## Agent Channel coordination layer

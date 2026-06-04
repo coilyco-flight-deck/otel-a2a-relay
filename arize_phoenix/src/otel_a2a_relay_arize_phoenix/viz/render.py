@@ -27,15 +27,16 @@ from otel_a2a_relay_arize_phoenix.viz.model import Hop, Session, reduce_spans, s
 from otel_a2a_relay_arize_phoenix.viz.theme import DEFAULT, Theme
 
 # Canvas geometry, in output pixels. Doubled internally for AA.
-WIDTH = 720
-HEIGHT = 340
+WIDTH = 900
+HEIGHT = 380
 SUPERSAMPLE = 2
 
 # Region budget: title strip up top, message log on the right, footer
 # strip at the bottom, star fills the remainder. Tuned by eye so the
 # star sits visually centered in the area between the title and the
-# scrubber.
-SIDEBAR_W = 220
+# scrubber. The sidebar is wide enough to hold a real one-line message
+# body, not just the node names.
+SIDEBAR_W = 300
 TOP_STRIP = 56
 BOTTOM_STRIP = 64
 
@@ -55,8 +56,8 @@ EDGE_W = 3
 PARTICLE_R = 7
 LABEL_GAP = 14  # gap between node edge and label, in 1x output pixels
 TRAIL_FADE_TICKS = 3  # how many ticks an edge keeps a trail after firing
-LOG_LINES = 8  # cap on the append-only message log
-LOG_TEXT_MAX = 22  # truncation for long message bodies
+LOG_LINES = 9  # cap on the append-only message log
+LOG_TEXT_MAX = 38  # truncation for long message bodies, kept inside the sidebar
 
 
 def _quantize_ticks(hops: tuple[Hop, ...]) -> dict[Hop, int]:
@@ -447,6 +448,21 @@ def _node_pulse(
     return pulse
 
 
+def _fmt_duration(seconds: float) -> str:
+    """Human wall-clock for the footer: `3h 14m`, `12m 30s`, or `45s`.
+
+    Real sessions can span hours, so a raw `11690.62s` reads as a bug.
+    """
+    s = round(seconds)
+    h, rem = divmod(s, 3600)
+    m, sec = divmod(rem, 60)
+    if h:
+        return f"{h}h {m}m"
+    if m:
+        return f"{m}m {sec}s"
+    return f"{sec}s"
+
+
 def _draw_footer(
     draw: ImageDraw.ImageDraw,
     w: int,
@@ -487,7 +503,7 @@ def _draw_footer(
     text_y = track_y - text_h - 8 * SUPERSAMPLE
     line = (
         f"session={session.session_id}  spans={session.span_count}  "
-        f"duration={session.duration_s:.2f}s"
+        f"duration={_fmt_duration(session.duration_s)}"
     )
     draw.text((pad, text_y), line, fill=theme.mute, font=font)
 
@@ -571,11 +587,14 @@ def _draw_log(
         cx = sidebar_x + dot_r
         cy = y + 6 * SUPERSAMPLE
         draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=dot_color)
+        # The dot already encodes the emitter (matched to its node color),
+        # so the line shows the message body itself rather than spending
+        # the sidebar width on an `agent x -> agent y:` prefix. The body
+        # already leads with its own kind ("comms: ...", "status: ...").
         text = hop.text
         if len(text) > LOG_TEXT_MAX:
             text = text[: LOG_TEXT_MAX - 1] + "..."
-        prefix = f"{_label_for(hop.src, hub)} -> {_label_for(hop.dst, hub)}: "
-        draw.text((cx + dot_gap, y), prefix + text, fill=text_color, font=font)
+        draw.text((cx + dot_gap, y), text, fill=text_color, font=font)
 
 
 def _label_for(name: str, hub: str) -> str:
@@ -585,7 +604,12 @@ def _label_for(name: str, hub: str) -> str:
     """
     if name == hub:
         return name
-    return f"agent {name.lower()}"
+    # Single-letter synthetic ids ("a", "b") read better with the prefix;
+    # multi-character real agent ids ("tower-wsl-a581") already carry their
+    # own identity, and the prefix only widens the label into its neighbor.
+    if len(name) <= 2:
+        return f"agent {name.lower()}"
+    return name.lower()
 
 
 def _assign_agent_colors(leaves: tuple[str, ...], theme: Theme) -> dict[str, tuple[int, int, int]]:

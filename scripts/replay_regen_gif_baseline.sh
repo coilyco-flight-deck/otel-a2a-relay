@@ -32,15 +32,16 @@ docker run --rm \
   "${PYTHON_IMAGE}" \
   bash -c '
     set -e
-    apt-get update -qq && apt-get install -y -qq git curl ca-certificates >/dev/null
+    apt-get update -qq && apt-get install -y -qq git curl ca-certificates make >/dev/null
     pip install --quiet uv
     uv sync --frozen --all-packages
     make gif-fixture-update
+    make gif-real-update
   '
 
 echo
 echo "==> Done. Diff to inspect:"
-echo "    git diff -- arize_phoenix/assets/session-topology.gif"
+echo "    git diff -- arize_phoenix/assets/session-topology.gif assets/real-session-topology.gif"
 echo
 echo "==> The workflow's commit-back step is NOT replayed locally."
 echo "    Push the diff and let regen-gif-baseline dispatch re-commit it,"

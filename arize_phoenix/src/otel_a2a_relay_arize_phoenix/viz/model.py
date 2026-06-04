@@ -198,18 +198,32 @@ def star_layout(
     # so the chord runs across the canvas and the bow on each direction
     # shows above/below the hub. For n>=3 the natural top-anchored star
     # is recognizable, so we keep it.
+    # Elliptical radii: the star area is typically wider than it is tall,
+    # so spreading leaves further horizontally than vertically keeps long
+    # leaf labels from colliding while the vertical fit stays tight.
     if n == 2:
         # Only width constrains horizontal layout. Reserve a wider
         # margin so the longer-form leaf labels ("agent a", "agent b")
         # do not clip against the canvas edges.
-        radius = width / 2.0 - max(margin, 80)
+        rx = width / 2.0 - max(margin, 80)
+        ry = height / 2.0 - margin
         start = 0.0
+    elif n == 4:
+        # Four leaves on the 12/3/6/9 axes put two of them dead-horizontal
+        # beside the hub, where their labels collide with the hub label.
+        # Rotate the star 45 degrees so the leaves sit in the corners, and
+        # spread them wide so the two top (and two bottom) labels clear
+        # each other horizontally.
+        rx = width / 2.0 - max(margin, 90)
+        ry = height / 2.0 - margin
+        start = -math.pi / 4
     else:
-        radius = min(width, height) / 2.0 - margin
+        r = min(width, height) / 2.0 - margin
+        rx = ry = r
         start = -math.pi / 2
     for i, leaf in enumerate(leaves):
         theta = start + (2 * math.pi * i / n)
-        x = cx + radius * math.cos(theta)
-        y = cy + radius * math.sin(theta)
+        x = cx + rx * math.cos(theta)
+        y = cy + ry * math.sin(theta)
         out[leaf] = (x, y)
     return out
