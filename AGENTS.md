@@ -59,9 +59,14 @@ If a field you expect is not on this list, Phoenix is dropping it and the spec n
 
 `phoenix serve` keeps state in `~/.phoenix/phoenix.db`. Across version upgrades the migration can fail with `alembic.script.revision.ResolutionError: No such revision or branch '...'`. Fix is `rm ~/.phoenix/phoenix.db` and restart - the harness is single-shot, the DB is disposable.
 
-## Operator surface lives in `coily`
+## Operator surface is the standalone `o2r` CLI
 
-The operator-facing CLI for talking to a relay is `coily channel <verb>` in `coilysiren/coily`. This repo ships only the relay (`serve` mode, A2A endpoints, OTLP emitter). When a feature spans both, file the relay-side issue here and the CLI-side issue in `coily`, cross-linked.
+Channel management is **first-class, top-level, and exclusive to o2r** - this repo subsumes the agent-channel protocol. Two repos split the surface:
+
+- **This repo** ships the relay: `serve` mode, A2A endpoints, OTLP emitter, the `/agent-channel` HTTP routes. File relay-side issues here.
+- **[`coilyco-flight-deck/otel-a2a-relay-cli`](https://forgejo.coilysiren.me/coilyco-flight-deck/otel-a2a-relay-cli)** ships the standalone Go `o2r channel <verb>` CLI (list, handoff, request, verify, merge, ...). File CLI-verb issues there. When a feature spans both, file the relay route here and the verb there, cross-linked.
+
+The old `coily channel <verb>` surface is **gone** - coily no longer manages channels. Do not file channel CLI issues against `coily`, and do not route channel operations through it.
 
 ## Versioning
 
