@@ -13,9 +13,9 @@ Repo: [otel-a2a-relay/arize_phoenix/](https://github.com/coilysiren/otel-a2a-rel
 
 Default to *visual* views, not the JSON tree. The JSON tree on the trace detail page is a fallback - it is not the waterfall.
 
-- **"Show me one session, all hops"** - **Sessions** tab. http://localhost:6006/projects/default/sessions. One row per `session.id`, click to expand to per-trace list. This is the entry point for any o2r demo run.
-- **"Show me the visual parent/child waterfall for one trace"** - Click a trace from the Sessions row. The **Trace** detail page renders the timeline waterfall by default. If you are looking at JSON, you clicked the wrong tab. Honeycomb / Sentry / Datadog equivalent: same view, different vendor.
-- **"Show me the agent topology"** - **Agent Graph** tab on the project. Nodes are agents (`agent.role` + `agent.specialization`), edges come from `graph.node.parent_id` on spans. For o2r this is A -> B for outbound, B -> A for return.
+- **"Show me one session, all hops"** - **Sessions** tab: http://localhost:6006/projects/default/sessions. One row per `session.id`; the entry point for any o2r demo run.
+- **"Show me the visual waterfall for one trace"** - click a trace from the Sessions row; the **Trace** detail page renders the timeline by default. JSON means you clicked the wrong tab.
+- **"Show me the agent topology"** - **Agent Graph** tab. Nodes are agents (`agent.role` + `agent.specialization`); edges from `graph.node.parent_id` (A -> B outbound, B -> A return).
 - **"Show me LLM calls inside a hop"** - LLM-kind spans nest under AGENT-kind roots in the Trace waterfall. OpenInference attributes (`openinference.span.kind = LLM`) drive the rendering.
 - **"Show me datasets / annotations"** - **Datasets** and **Annotations** sections in the left nav. `o2r-phoenix-bootstrap` provisions `relay-decisions-golden`, `relay-failures-regression`, `relay_failure_class`, `task_outcome_correct`.
 
@@ -35,17 +35,13 @@ Phoenix elsewhere (remote host): `OTEL_EXPORTER_OTLP_ENDPOINT=http://phoenix.loc
 
 ## CLIs the relay ships
 
-- `o2r-harness` - posts the worked-example trace, prints `session.id`, prints the validation checklist (Sessions / Agent Graph / Trace Tree) you should walk through.
-- `o2r-view` - reduces a Phoenix session's spans to a readable per-hop log. Use when Kai wants the waterfall content in text form (mobile, dictation, no browser). Also drives `make gif CTX=<context>` for an animated topology GIF of one session.
+- `o2r-harness` - posts the worked-example trace, prints `session.id` and the validation checklist.
+- `o2r-view` - reduces a session's spans to a readable per-hop log (waterfall in text form for mobile / dictation). Also drives `make gif CTX=<context>`.
 - `o2r-phoenix-bootstrap` - idempotently provisions annotation configs + datasets via Phoenix REST.
 
 ## Harness validation checklist
 
-After `o2r-harness`, confirm in Phoenix:
-
-1. **Sessions tab** - one row with the printed `session.id`, three traces grouped under it, both agents A and B visible.
-2. **Agent Graph** - two nodes (A, B), edge A -> B (B's `a2a.task`), edge B -> A (A's `a2a.client.recv`).
-3. **Trace** detail on the `a2a.task` trace - AGENT-kind root, inline events for `a2a.task.state_change` and `a2a.message.stream_chunk`, single `a2a.message.send` LLM child.
+After `o2r-harness`, walk the Sessions / Agent Graph / Trace-tree checklist in [`docs/harness.md`](https://github.com/coilysiren/otel-a2a-relay/blob/main/docs/harness.md). If any view fails to render, don't start relay implementation - open an issue with screenshots.
 
 If any of those fails to render, do not start relay implementation. Open an issue with screenshots.
 

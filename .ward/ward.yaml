@@ -1,15 +1,4 @@
-# Per-repo command allowlist for otel-a2a-relay.
-#
-# This is the canonical home (coilyco-flight-deck repos route dev verbs through
-# `ward`, the contributor-facing cli-guard gate). `.coily/coily.yaml` is kept in
-# parallel as a transition bridge until the `ward` binary is installed
-# fleet-wide; both files use the same cli-guard repocfg schema and ward honors
-# either. Operator/deploy verbs (helm install, kubectl, ssh) stay in coily and
-# are NOT added here - ward never grows ops verbs.
-#
-# `ward lint` enforces: each command's `run` equals `make <verb>`, the Makefile
-# declares that target, and the description equals the target's `## desc`
-# auto-help comment. Keep all three in sync.
+# Canonical command allowlist (ward gate); mirror in .coily/coily.yaml. See AGENTS.md.
 
 commands:
   test-core:
@@ -88,8 +77,14 @@ commands:
     run: make image-core
     description: Build the core relay container image from core/Dockerfile.
 
-# Catalog metadata stays in `.coily/coily.yaml` during the transition: this
-# repo's pre-commit hooks (catalog-block-present, check-coily-yaml) key off that
-# file, and the cross-repo catalog graph reads it. Duplicating the block here
-# would risk double-registration and drift. It migrates to this file when the
-# hooks repoint to `.ward/ward.yaml` fleet-wide.
+catalog:
+  kind: Component
+  type: service
+  system: observability
+  owner: kai
+  lifecycle: production
+  description: "Generalized agent-activity emitter. Turns agent communication, tool use, and lifecycle into OTel spans any observability tool can render. Subsumes the agent-channel protocol. (o2r)"
+  dependsOn: []
+  providesApis:
+    - otel-spans
+    - a2a-relay

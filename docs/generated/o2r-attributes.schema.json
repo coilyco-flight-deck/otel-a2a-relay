@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://coilysiren.me/otel-a2a-relay/o2r-attributes.schema.json",
   "title": "o2r span attribute registry",
-  "description": "Generated from docs/protocol.md. Do not hand-edit.",
+  "description": "Generated from docs/protocol-attributes.md. Do not hand-edit.",
   "type": "object",
   "properties": {
     "agent.id": {

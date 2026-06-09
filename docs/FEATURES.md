@@ -1,93 +1,72 @@
 # Features
 
-Baseline inventory of what `otel-a2a-relay` ships today. Use this as the reference point for scope changes. When a feature is added, removed, or materially reshaped, update the relevant section so the diff against this file shows scope drift over time.
-
-Last full sweep: 2026-05-08.
+Baseline inventory of what `otel-a2a-relay` ships today. Update the relevant section when a feature is added, removed, or reshaped. Last full sweep: 2026-05-08.
 
 ## Core relay
 
 Exercise: `coily exec test-core`.
 
-- **A2A JSON-RPC 2.0 server** over HTTP. Methods: `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`.
-- **AgentCard discovery** at `/.well-known/agent.json`, plus `/peers` aggregation endpoint.
-- **Star-topology enforcement**. Only the orchestrator can target peers. Other peers can only target the orchestrator. Violations return JSON-RPC error `-32010`.
-- **Peer registry** sourced from `OTEL_A2A_RELAY_PEERS` env var.
-- **In-memory task store** with thread-safe read/write/update and state machine (submitted, working, completed, failed, canceled).
-- **Synthetic task synthesis** when no peers are configured (single-node smoke path).
-- **W3C `traceparent` propagation** end-to-end across hops.
+- A2A JSON-RPC 2.0 HTTP server: `message/send`, `message/stream`, `tasks/get`, `tasks/cancel`.
+- AgentCard discovery at `/.well-known/agent.json`; `/peers` aggregation.
+- Star-topology enforcement (only the orchestrator targets peers); violations return `-32010`.
+- Peer registry from `OTEL_A2A_RELAY_PEERS`; synthetic task synthesis when no peers are set.
+- Thread-safe in-memory task store with a submitted/working/completed/failed/canceled state machine.
+- W3C `traceparent` propagation end-to-end across hops.
 
 ## Telemetry emission
 
-- **Backend-agnostic OTLP/HTTP exporter** driven by `OTEL_EXPORTER_OTLP_ENDPOINT`. Works with any OTLP/HTTP collector (Phoenix, Tempo, Honeycomb, Datadog).
-- **OpenInference-compatible span attributes** so Phoenix Agent Graph and Sessions views light up without bespoke config.
-- **Per-span payloads** include task state, state-change events, stream chunks, input/output payloads.
-- **Session propagation** via OpenInference `using_session()` context manager.
-- **Span attribute conventions**:
-  - `openinference.span.kind` (AGENT, LLM, TOOL)
-  - `agent.role` (worker, validator, orchestrator, planner, deployer)
-  - `agent.specialization` (designer, curator, science_writer, spec_writer, polish_writer, rogue)
-  - `o2r.relay.failure_class` (topology_violation, peer_disconnect, peer_404, timeout, peer_jsonrpc_error, unknown)
-  - `graph.node.id`, `graph.node.parent_id` for Agent Graph rendering
-- **Reusable span assertions** library: `every_tool_call_is_observed()`, `no_pii_in_attributes()`, `agent_role_mandatory()`, `failure_class_on_errors()`, `session_id_on_every_span()`, `graph_parent_referential_integrity()`.
-- **In-memory span store** for test fixtures without standing up a backend.
+- Backend-agnostic OTLP/HTTP exporter via `OTEL_EXPORTER_OTLP_ENDPOINT` (Phoenix, Tempo, Honeycomb, Datadog).
+- OpenInference-compatible span attributes; session propagation via `using_session()`.
+- Conventions: `openinference.span.kind`, `agent.role`, `agent.specialization`, `o2r.relay.failure_class`, `graph.node.{id,parent_id}`.
+- Per-span payloads carry task state, state-change events, stream chunks, and input/output.
+- Reusable span-assertion library and an in-memory span store for fixtures.
 
 ## Arize Phoenix integration
 
 Exercise: `coily exec test-arize-phoenix`.
 
-- **`o2r-harness`**: posts a worked-example trace and prints validation steps.
-- **`o2r-phoenix-bootstrap`**: idempotent provisioning of annotation configs (`relay_failure_class`, `task_outcome_correct`) and datasets (`relay-decisions-golden`, `relay-failures-regression`) via Phoenix REST API.
-- **`o2r-view`**: reduces Phoenix session spans to a readable per-hop log with agent tagging and event details.
-- **GIF rendering** of session topologies from real Phoenix spans, with temporal animation. Same `session.id` produces byte-identical GIFs (deterministic). Pillow renderer with embedded JetBrains Mono font, optional `viz` extra.
-- **Real-run hero GIF** from an Agent Channel. `make channel-capture` pulls one channel's event log via the o2r CLI, projects each event onto a span (channel as hub, posting agents as leaves), scrubs host/network identifiers, and freezes the sanitized spans to `arize_phoenix/tests/fixtures/real_runs/`; `make gif-real-update` renders `assets/real-session-topology.gif` (the README hero) from that frozen fixture. Roster-heartbeat (`state`) events are filtered to the substantive hops. The scrub gate (`channels.assert_clean`) blocks any IP / tailnet host from reaching an on-screen label.
-- **REST + GraphQL query helpers** for Phoenix.
+- `o2r-harness` posts a worked-example trace and prints validation steps.
+- `o2r-phoenix-bootstrap` idempotently provisions annotation configs + datasets via REST.
+- `o2r-view` reduces session spans to a readable per-hop log.
+- Deterministic GIF rendering of session topologies (Pillow, `viz` extra); same `session.id` is byte-identical.
+- Real-run hero GIF from an Agent Channel; the scrub gate blocks any IP / tailnet host from a label.
 
 ## Agent Channel coordination layer
 
-Exercise: `coily exec test-channels`.
+Exercise: `coily exec test-channels`. Spec: [`channels-protocol.md`](channels-protocol.md).
 
-- **`otel-a2a-relay-channels` package** ships a FastAPI router + Postgres schema + Pydantic models for the cross-host coordination protocol in [`docs/channels-protocol.md`](channels-protocol.md).
-- **8 routes** under `/agent-channel`: create, list, self-describing onboarding (json / yaml / markdown), latest spec, latest state, event log, append event, close.
-- **4-character dictatable IDs** drawn from the alphabet in `agentic-os docs/dictatable-id-alphabet.md` (28^4 channels, dropped collisions: I, L, O, 1, 0, N, 2, 3).
-- **Self-describing onboarding** at `GET /agent-channel/{id}`: prose, charter, current state, recent events, and the participate cheat sheet.
-- **Append-only event log** with kinds `spec`, `state`, `status`, `comms`, `log` (free-string, so the protocol can add kinds without a schema change).
-- **OTel span per event**: every `POST /agent-channel/{id}/event` opens one span `agent-channel.event.{kind}` with `session.id=<channel-id>`, `agent.id=<author>`, `openinference.span.kind=AGENT`, `o2r.channel.*`, `input.value=<payload>` so the event lights up in Phoenix / Tempo alongside A2A traces.
-- **Backend-agnostic**: `make_router(...)` accepts a `pool_provider`, optional `auth_dependency`, and `base_url` so any FastAPI app can mount the router.
+- `otel-a2a-relay-channels`: FastAPI router + Postgres schema + Pydantic models.
+- 8 routes under `/agent-channel` (create, list, onboarding, spec, state, event log, append, close).
+- 4-character dictatable channel IDs; append-only event log (`spec`/`state`/`status`/`comms`/`log`).
+- One OTel span per event (`agent-channel.event.{kind}`), so channels share the A2A trace view.
+- Backend-agnostic `make_router(...)` (caller-injected pool, auth, base_url).
 
 ## Tempo + Grafana integration
 
-Exercise: `coily exec test-tempo-grafana`.
+Exercise: `coily exec test-tempo-grafana`. Detail: [`../tempo_grafana/README.md`](../tempo_grafana/README.md).
 
-- **Dockerized stack**: Tempo 2.6.1, Prometheus 2.55.1, Grafana 11.3.1 with provisioned datasources.
-- **Provisioned dashboards**:
-  - `o2r-overview`: live topology, span metrics, error analysis.
-  - `LUCA-flow`: per-session waterfall, step latency, acceptance decisions.
-- **`o2r-tempo-harness`**: posts a worked-example trace, waits for indexing, prints a Grafana Explore link.
-- **`bootstrap_tempo()`** helper defaults `OTEL_EXPORTER_OTLP_ENDPOINT` to local Tempo (port 4318).
-- **Span and service-graph metrics** via Tempo's `metrics_generator` to Prometheus.
-- **TraceQL examples** for per-agent, per-role, per-session analysis.
-- **Service-graph edges** keyed by `agent.role`, `session.id`, `a2a.method`.
+- Dockerized Tempo 2.6.1 + Prometheus 2.55.1 + Grafana 11.3.1 with provisioned datasources.
+- Provisioned dashboards: `o2r-overview` and `LUCA-flow`.
+- `o2r-tempo-harness` and `bootstrap_tempo()` helper.
+- Span + service-graph metrics via Tempo's `metrics_generator`, keyed by `agent.role` / `session.id` / `a2a.method`.
 
 ## LUCA-flow demo
 
-- **Multi-agent choreography**: orchestrator + planner + validator + deployer + eight transient workers. Builds an AURORA microsite from NASA imagery.
-- **Real validation steps**: HTML5 parsing, `<h1>` count, image alt-text checks, internal link resolution, word and image counts.
-- **Intentional failure modes**: worker-d crashes (exit 1), worker-g attempts a topology bypass and is rejected with `-32010`. Exercises the failure-class taxonomy.
-- **Frozen timestamps** via `LUCA_FREEZE_TIME` for byte-snapshotted output.
-- **Backend-agnostic**: runs against any OTLP/HTTP collector.
-- **Span shape conventions**:
-  - `orchestrator.flow` (long-lived root)
-  - `orchestrator.step.<n>` (per-step subtrees)
-  - `orchestrator.acceptance` (decision + reason + criterion + score)
+Detail: [`../examples/luca-flow/README.md`](../examples/luca-flow/README.md).
+
+- Multi-agent choreography (orchestrator + planner + validator + deployer + eight workers) building the AURORA microsite from NASA imagery.
+- Real validation (HTML5, single `<h1>`, alt text, link resolution, word/image counts).
+- Intentional failures (worker-d crash, worker-g topology bypass -> `-32010`); frozen timestamps via `LUCA_FREEZE_TIME`.
+- Span shape: `orchestrator.flow` / `orchestrator.step.<n>` / `orchestrator.acceptance`.
 
 ## Deploy
 
-The relay's deploy surface (Dockerfile, Helm chart, homelab manifests) lives in a separate repo, [otel-a2a-relay-deploy](https://forgejo.coilysiren.me/coilyco-bridge/otel-a2a-relay-deploy), which consumes the `otel-a2a-relay-core` package. Relay-only v1, backend-agnostic (spans to the in-cluster SigNoz collector). channels and the Phoenix / Tempo harnesses are not deployed. Tracking: otel-a2a-relay#25.
+Deploy artifacts live in-tree (`core/chart/`, `core/Dockerfile`); only the GitOps deployment state lives elsewhere. Relay-only, backend-agnostic. channels and the harnesses are not deployed.
 
 ## See also
 
 - [README.md](../README.md) - human-facing intro and quickstart.
 - [AGENTS.md](../AGENTS.md) - agent-facing operating rules.
-- [.ward/ward.yaml](../.ward/ward.yaml) - canonical allowlisted commands (ward gate); [.coily/coily.yaml](../.coily/coily.yaml) is the transition bridge. Agents route through the gate, not bare `make` / `uv` / `python`.
+- [.coily/coily.yaml](../.coily/coily.yaml) and [.ward/ward.yaml](../.ward/ward.yaml) - allowlisted commands; route through the gate.
 
-Cross-reference convention from [coilysiren/coilyco-ai#313](https://github.com/coilysiren/coilyco-ai/issues/313). This repo is the worked example.
+Cross-reference convention from [coilysiren/agentic-os#59](https://github.com/coilysiren/agentic-os/issues/59). This repo is the worked example.

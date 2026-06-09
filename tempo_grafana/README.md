@@ -96,6 +96,7 @@ Copy into Tempo Explore -> TraceQL editor.
 - **Service-graph wait window**: 60s. The processor pairs CLIENT and SERVER spans within this window. luca-flow runs ~15s, so 60s gives headroom; if you change the demo length, bump this too.
 - **`metrics_generator.processor.span_metrics.dimensions`**: currently `agent.role`, `session.id`, `a2a.method`. Add more to slice differently in Prometheus; each adds cardinality, so think before piling on.
 - **Anonymous Grafana login**: on for the dev stack. The dashboards are still editable; UI changes won't persist across container restarts unless you commit JSON updates back to `grafana/dashboards/`.
+- **OTLP gRPC port 4317**: deliberately not exposed in `docker-compose.yml`. `phoenix serve` binds 4317 locally and the relay uses OTLP/HTTP (4318) anyway. If you stop Phoenix and want gRPC ingest, add `- "4317:4317"` to the tempo service. The `--web.enable-remote-write-receiver` Prometheus flag is the most-likely-to-go-wrong knob: without it the metrics_generator's writes 404 and silently drop, so don't remove it without also disabling the generator in `tempo.yaml`.
 - **Default home dashboard**: `o2r-overview`. Override via `GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH` env in `docker-compose.yml`.
 
 ## Why Prometheus is in the loop
@@ -114,6 +115,8 @@ If you swap in Mimir or a remote Prometheus, change `tempo.yaml`'s `storage.remo
 - **Service graph appears empty for ~60s after a fresh `make tempo-up`**: the generator's pairing window is 60s and it flushes on close. Run a luca-demo, wait a minute, refresh.
 - **Some service-graph edges show `connection_type=virtual_node`**: those are spans where Tempo could not pair a CLIENT side with the SERVER. Currently the orchestrator's HTTP calls into the relay don't emit an explicit CLIENT span (just `httpx.post()`), so the relay's `a2a.task` SERVER span has no peer; Tempo synthesizes a `virtual_node` for the user-side. Wiring an explicit CLIENT span around `_send_via_relay` would fix this; see [otel-a2a-relay#XX](https://github.com/coilysiren/otel-a2a-relay/issues) (TODO file when surfaced).
 - **The relay shows up as `o2r` in the service graph, not `relay`**: the relay's `service.name` resource attribute is the protocol-canonical `o2r`. The per-span `agent.role` attribute is `relay`; that one's available for filtering and shows up on `spanBar`.
+- **Service Graph tab renders an empty pane**: the Tempo datasource needs `jsonData.serviceMap.datasourceUid: prometheus` in `datasources.yaml`. Without it the tab loads but stays blank - the most common provisioning gotcha, distinct from the 60s pairing-window emptiness above.
+- **Exemplar dots don't drill into traces**: the Prometheus datasource needs `jsonData.exemplarTraceIdDestinations` pointing at the Tempo uid, otherwise clicking a latency-graph exemplar goes nowhere. Both datasources also pin the V2 correlation forms (`tracesToMetricsV2`); the pre-11.x `tracesToMetrics` form is dead.
 
 ## Sibling
 

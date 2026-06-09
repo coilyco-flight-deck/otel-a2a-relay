@@ -1,7 +1,4 @@
-# NASA imagery sources for the AURORA luca-flow demo.
-# All images are NASA-credited public-domain works under NASA media-usage guidelines.
-# This file is committed alongside the images so attribution stays load-bearing
-# even if the upstream URLs change.
+# NASA imagery sources (public domain). Per-image license/credit below; see CITATIONS.md.
 images:
 - nasa_id: iss072e159172
   filename: iss072e159172.jpg

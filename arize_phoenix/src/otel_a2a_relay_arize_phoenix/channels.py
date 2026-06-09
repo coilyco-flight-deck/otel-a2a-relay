@@ -23,9 +23,8 @@ from typing import Any
 
 # --- scrub -------------------------------------------------------------
 
-# Any dotted quad (covers tailnet 100.x, RFC1918, public) and any *.ts.net
-# host. We over-scrub on IPs rather than try to allow-list RFC1918: an
-# on-screen log line never needs a literal address to tell its story.
+# Any dotted quad (tailnet 100.x, RFC1918, public) and any *.ts.net host. Over-
+# scrub on IPs rather than allow-list RFC1918: a log line never needs an address.
 _IP = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
 _FQDN = re.compile(r"\b[\w-]+\.ts\.net\b")
 _WS = re.compile(r"\s+")
@@ -48,10 +47,8 @@ _SUMMARY_KEYS = (
 _DONE_WORDS = ("resolved", "landed", "ready", "applied", "done", "complete")
 _FAIL_WORDS = ("fail", "error", "blocked", "timeout", "unreachable")
 
-# `state` events are channel online-roster heartbeats - membership pings,
-# not work. They repeat and add nothing to the topology story, so the
-# default projection drops them and keeps the substantive hops
-# (spec / comms / status / log).
+# `state` events are roster heartbeats, not work; the default projection drops
+# them and keeps the substantive hops (spec / comms / status / log).
 DROP_KINDS = frozenset({"state"})
 
 LOG_LINE_MAX = 60

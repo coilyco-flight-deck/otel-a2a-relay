@@ -21,7 +21,8 @@ make phoenix-clean             # stop + wipe volume
 
 The compose pins `arizephoenix/phoenix:version-15.4.0` to match the
 harness-validated Phoenix major. Bump the tag in lock-step with
-`make phoenix-harness`.
+`make phoenix-harness`. `PHOENIX_DANGEROUSLY_ENABLE_AGENTS` is set so the
+agents / sessions UI surface the harness exercises is available.
 
 ## Endpoints
 

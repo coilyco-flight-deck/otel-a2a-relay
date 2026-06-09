@@ -19,15 +19,8 @@ from __future__ import annotations
 
 from typing import Any
 
-# A two-leaf, four-hop session. The shape mimics:
-#   A -> relay -> B  (forward, completed)
-#   B -> relay -> A  (reply, completed)
-#   A -> relay (forward to B that fails on the peer side, status=failed)
-#   B -> relay (a final ack, completed)
-#
-# Two pairs of spans share start times so the tick-quantizer collapses
-# them into the same frame, producing the visible crossings the issue
-# calls out as the visual story.
+# A two-leaf, four-hop session (forward, reply, a peer-side failure, a final ack).
+# Two span pairs share start times so the tick-quantizer collapses them into one frame.
 
 DEMO_SESSION_ID = "demo-fixture"
 

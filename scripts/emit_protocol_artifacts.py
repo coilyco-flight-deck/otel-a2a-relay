@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Emit machine artifacts from docs/protocol.md.
+"""Emit machine artifacts from docs/protocol-attributes.md.
 
 The protocol doc carries a fenced ```yaml block tagged `# o2r-attributes`
 that lists the canonical span attributes. This script parses that block
@@ -23,7 +23,7 @@ import sys
 
 import yaml
 
-DOC = pathlib.Path("docs/protocol.md")
+DOC = pathlib.Path("docs/protocol-attributes.md")
 OUT_DIR = pathlib.Path("docs/generated")
 SCHEMA_OUT = OUT_DIR / "o2r-attributes.schema.json"
 SEMCONV_OUT = OUT_DIR / "o2r-semconv.yaml"
@@ -39,7 +39,7 @@ def extract_attributes(doc_text: str) -> list[dict[str, object]]:
     )
     m = pattern.search(doc_text)
     if not m:
-        raise SystemExit("docs/protocol.md missing the o2r-attributes yaml block")
+        raise SystemExit("docs/protocol-attributes.md missing the o2r-attributes yaml block")
     parsed = yaml.safe_load(m.group(1))
     attrs = parsed.get("attributes")
     if not isinstance(attrs, list):
@@ -73,7 +73,7 @@ def render_schema(attrs: list[dict[str, object]]) -> dict[str, object]:
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "https://coilysiren.me/otel-a2a-relay/o2r-attributes.schema.json",
         "title": "o2r span attribute registry",
-        "description": "Generated from docs/protocol.md. Do not hand-edit.",
+        "description": "Generated from docs/protocol-attributes.md. Do not hand-edit.",
         "type": "object",
         "properties": properties,
         "required": required,
@@ -87,7 +87,7 @@ def render_semconv(attrs: list[dict[str, object]]) -> dict[str, object]:
             {
                 "id": "registry.o2r",
                 "type": "attribute_group",
-                "brief": "o2r span attribute registry. Generated from docs/protocol.md.",
+                "brief": "o2r span attribute registry. Generated from docs/protocol-attributes.md.",
                 "attributes": [
                     {
                         "id": a["id"],

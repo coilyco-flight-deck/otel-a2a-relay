@@ -1,7 +1,7 @@
 groups:
 - id: registry.o2r
   type: attribute_group
-  brief: o2r span attribute registry. Generated from docs/protocol.md.
+  brief: o2r span attribute registry. Generated from docs/protocol-attributes.md.
   attributes:
   - id: agent.id
     type: string

@@ -1,7 +1,5 @@
+# luca-demo CI gate. No github.event.* in run: blocks; no injection surface.
 name: luca-demo
-
-# This workflow does not consume any github.event.* user-controlled fields in
-# its run: blocks. All shell commands are static. No injection surface.
 
 on:
   push:

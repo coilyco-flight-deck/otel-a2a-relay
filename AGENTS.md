@@ -1,84 +1,48 @@
 # Agent instructions
 
-Workspace conventions load globally via `~/.claude/CLAUDE.md` -> `agentic-os-kai/AGENTS.md`. This file covers only what is specific to this repo.
+Workspace conventions load globally via `~/.claude/CLAUDE.md` -> `agentic-os-kai/AGENTS.md`. This file covers only what is specific to this repo. Deeper subsystem detail lives in [`docs/`](docs/).
 
----
+## Scope
 
-## Allowlisted commands
+Repo-local operating rules for `otel-a2a-relay` (the `o2r` relay and its protocol). Universal doctrine comes from the global base; only repo-specific conventions live here.
 
-Agents cannot run bare `make`, `uv`, `python`, or `docker compose` in this repo. Route every dev command through the cli-guard gate, which reads the repo allowlist.
+## Project shape
 
-This is a coilyco-flight-deck repo, so the canonical allowlist is [`.ward/ward.yaml`](.ward/ward.yaml) (the contributor-facing `ward` gate). [`.coily/coily.yaml`](.coily/coily.yaml) is kept in parallel as a transition bridge until the `ward` binary is installed fleet-wide, and is what runs locally today (`coily exec <verb>`). Keep the two `commands:` blocks in sync; `ward lint` checks each verb against the Makefile (`run` == `make <verb>`, description == the target's `## desc`).
+A [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/): backend-agnostic `core/` relay, `channels/` Agent Channel layer, `arize_phoenix/` and `tempo_grafana/` backend extensions, and the `examples/luca-flow/` demo. See [README.md](README.md) for the layout and [docs/FEATURES.md](docs/FEATURES.md) for the inventory.
 
-Dev verbs: `sync`, `test`, `test-core`, `test-channels`, `test-arize-phoenix`, `test-tempo-grafana`, `lint`, `fmt`, and the phoenix/protocol harness verbs. Add new verbs to both files before invoking them; do not bypass.
+## Repo boundaries
 
-## Public repo
+This is a **public repo**. Same rules as the "treat as public" surface: no LAN or public IPs, addresses, real names, secondary email aliases, or private identity tags. Role-based descriptors only in issues, PRs, commits, and docs. Deploy artifacts live in-tree (`core/chart/`, `core/Dockerfile`); only the GitOps deployment state lives elsewhere.
 
-This is a public repo. Same rules as coilyco-ai's "treat as public" surface: no LAN IPs, public IPs, addresses, real names, secondary email aliases, or private identity tags. Role-based descriptors only when referring to people in issues, PR bodies, commit messages, or docs.
+## Commands
 
-## Protocol doc is the source of truth
+Agents cannot run bare `make` / `uv` / `python` / `docker compose`. Route every dev command through the cli-guard gate. Canonical allowlist: [`.ward/ward.yaml`](.ward/ward.yaml) (the `ward` gate); [`.coily/coily.yaml`](.coily/coily.yaml) is the transition bridge that runs locally today (`coily exec <verb>`). Keep the two `commands:` blocks in sync and add new verbs to both before invoking.
 
-`docs/protocol.md` is the canonical specification of the agent-activity-to-OTel-span mapping. A2A is the wire format implemented today; the spec is shaped so other wire formats can map onto the same span / session / graph shape without breaking the protocol contract. The relay's job is to be a faithful implementation of the spec. The harness's job is to validate it against a real Phoenix.
+## Validation
 
-If the doc and the implementation disagree, the doc wins by default and the code gets fixed. The exception is when a Phoenix harness run surfaces a real finding that the doc got wrong - then the doc gets rewritten and the version bumped (v0 -> v0.1 was the first such cycle, see otel-a2a-relay#1 for the precedent).
+`docs/protocol.md` is the canonical spec. If the doc and the implementation disagree, the doc wins unless a real Phoenix harness run proves the doc wrong. Never ship a protocol change without re-running the harness against a real Phoenix - "mentally simulated" is how v0 shipped wrong. The sequencing gate, validation queries, and DB-reset recipe are in [docs/harness.md](docs/harness.md). Run `pre-commit run --all-files` before committing.
 
-Do not ship a protocol change without re-running the harness. "Mentally simulated" is how v0 ended up wrong about Resource attributes and span links.
+## Safety
 
-## Sequencing gate
+Public-safe at all times (see Repo boundaries): no secrets, opaque ids, or host/network identifiers in tracked files. The `channel-capture` path scrubs host and network identifiers before any fixture lands in the repo.
 
-The order is fixed:
+## Cross-repo contracts
 
-1. Protocol doc + harness updated together.
-2. Harness re-run against a real Phoenix instance (`phoenix serve` locally, or the always-on Phoenix stack from `arize_phoenix/docker/docker-compose.yml` via `make phoenix-up`). Both the GraphQL spans query and the Sessions query must show the new attributes where the spec calls for them.
-3. Only then: relay code changes that depend on the new shape.
+The operator-facing CLI is the standalone `o2r` tool (`coilyco-flight-deck/otel-a2a-relay-cli`); this repo ships only the relay (serve mode, A2A endpoints, OTLP emitter, the channel HTTP routes). When a feature spans both, file the relay-side issue here and the CLI-verb issue there, cross-linked.
 
-Skipping step 2 is how the spec drifts from reality. Do not skip it even when "the change is small."
+## Release
 
-## Validating against Phoenix
+The protocol version lives in the doc heading (`# Protocol vX.Y`); bump it on any harness-revalidated spec-shape change, not for prose-only edits. The relay binary gets its own semver once there is a binary. Canonical history lives on Forgejo; the GitHub mirror stays PR-gated.
 
-See README quickstart for the bring-up recipe. Two GraphQL queries cover the validation surface:
+## Agent rules
 
-- Per-span attribute check:
-  ```graphql
-  { projects(first:1) { edges { node { spans(first:20) { edges { node { name spanKind attributes } } } } } } }
-  ```
-- Sessions grouping check:
-  ```graphql
-  { projects(first:1) { edges { node { sessions(first:5) { edges { node { sessionId numTraces } } } } } } }
-  ```
-
-Phoenix's REST API at `/v1/projects/<id>/spans` shows span attributes too, but does NOT show OTel Resource attributes or span links. If you need to confirm what Phoenix is actually exposing, GraphQL introspection is authoritative:
-
-```graphql
-{ __type(name:"Span") { fields { name } } }
-```
-
-If a field you expect is not on this list, Phoenix is dropping it and the spec needs to compensate. v0.1 dropped Resource attributes and span links specifically because of this introspection.
-
-## Phoenix DB resets
-
-`phoenix serve` keeps state in `~/.phoenix/phoenix.db`. Across version upgrades the migration can fail with `alembic.script.revision.ResolutionError: No such revision or branch '...'`. Fix is `rm ~/.phoenix/phoenix.db` and restart - the harness is single-shot, the DB is disposable.
-
-## Operator surface lives in `coily`
-
-The operator-facing CLI for talking to a relay is `coily channel <verb>` in `coilysiren/coily`. This repo ships only the relay (`serve` mode, A2A endpoints, OTLP emitter). When a feature spans both, file the relay-side issue here and the CLI-side issue in `coily`, cross-linked.
-
-## Versioning
-
-Protocol versions live in the doc heading (`# Protocol vX.Y`). Bump on any spec-shape change that the harness has revalidated. Don't bump for prose-only edits.
-
-The relay binary itself will get its own semver once there is a binary. For now the protocol version is the only version that matters.
-
-## Deploy
-
-Each layer's deploy artifacts live **in-tree** so they version with the code: the chart in `<layer>/chart/`, the Dockerfile in `<layer>/`. The core relay ships `core/chart/` + `core/Dockerfile` (build context `core/`; the image installs `otel-a2a-relay-core` from the surrounding source, not a git ref). The packaged chart and image are published to the homelab OCI registry by CI. Validate locally through the gate: `helm-lint-core`, `helm-template-core`, `image-core`.
-
-Only the GitOps deployment **state** (per-env values, namespace, tailnet exposure, the ArgoCD `Application`) lives outside this repo, in [coilyco-bridge/deploy](https://forgejo.coilysiren.me/coilyco-bridge/deploy); it references the OCI-published chart. This reverses the older "deploy surface lives in its own repo, do not add a Dockerfile or chart here" rule (otel-a2a-relay#25). Tracking: otel-a2a-relay#45.
+Be direct and precise. Update [docs/FEATURES.md](docs/FEATURES.md) in the same commit when a change adds, removes, or materially reshapes a feature. Keep the README / AGENTS / docs/FEATURES trifecta in sync.
 
 ## See also
 
 - [README.md](README.md) - human-facing intro and quickstart.
 - [docs/FEATURES.md](docs/FEATURES.md) - inventory of what ships today.
-- [.ward/ward.yaml](.ward/ward.yaml) - canonical allowlisted commands (ward gate); [.coily/coily.yaml](.coily/coily.yaml) is the transition bridge. Agents route through the gate, not bare `make` / `uv` / `python`.
+- [docs/harness.md](docs/harness.md) - Phoenix sequencing gate, validation queries, DB resets.
+- [.coily/coily.yaml](.coily/coily.yaml) and [.ward/ward.yaml](.ward/ward.yaml) - allowlisted commands. Route through the gate, not bare `make` / `uv` / `python`.
 
-Cross-reference convention from [coilysiren/coilyco-ai#313](https://github.com/coilysiren/coilyco-ai/issues/313). This repo is the worked example.
+Cross-reference convention from [coilysiren/agentic-os#59](https://github.com/coilysiren/agentic-os/issues/59). This repo is the worked example.

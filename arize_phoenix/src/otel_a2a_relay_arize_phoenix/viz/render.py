@@ -31,11 +31,8 @@ WIDTH = 900
 HEIGHT = 380
 SUPERSAMPLE = 2
 
-# Region budget: title strip up top, message log on the right, footer
-# strip at the bottom, star fills the remainder. Tuned by eye so the
-# star sits visually centered in the area between the title and the
-# scrubber. The sidebar is wide enough to hold a real one-line message
-# body, not just the node names.
+# Region budget: title strip on top, message log on the right, footer strip on
+# the bottom, star fills the rest. Tuned by eye; sidebar holds a one-line body.
 SIDEBAR_W = 300
 TOP_STRIP = 56
 BOTTOM_STRIP = 64
@@ -76,9 +73,8 @@ def _quantize_ticks(hops: tuple[Hop, ...]) -> dict[Hop, int]:
     indexed.sort(key=lambda iv: (iv[1].start, iv[0]))
     starts = [iv[1].start for iv in indexed]
 
-    # Pick the number of ticks. With unique start times, every hop is
-    # its own tick (clamped to MAX_TICKS). With clumped starts,
-    # collapse to the natural cluster count.
+    # Pick the tick count: unique starts give one tick per hop (clamped to
+    # MAX_TICKS); clumped starts collapse to the natural cluster count.
     unique_starts = sorted(set(starts))
     if len(unique_starts) <= MAX_TICKS:
         # Honor the natural clustering - one tick per unique start time.
@@ -317,9 +313,8 @@ def _render_frame(
 
     _draw_background(draw, w, h, theme)
 
-    # Frame -> tick is straightforward: every FRAMES_PER_TICK frames is
-    # one logical tick. Within a tick, sub-progress drives the
-    # particle's traversal and the trailing edges' fade.
+    # Every FRAMES_PER_TICK frames is one logical tick; within a tick, sub-progress
+    # drives the particle traversal and the trailing edges' fade.
     tick = frame_idx // FRAMES_PER_TICK
     sub = (frame_idx % FRAMES_PER_TICK) / FRAMES_PER_TICK
     eased = _ease_in_out(sub)
@@ -578,19 +573,16 @@ def _draw_log(
 
     for i, (hop, _t) in enumerate(visible):
         y = title_y + i * line_h
-        # Color = immediate emitter, matching the on-canvas edge/particle.
-        # `agent a -> relay` is agent-a colored; `relay -> agent b` is
-        # relay-colored. Status is not encoded in hue.
+        # Color = immediate emitter, matching the on-canvas edge/particle; hue
+        # does not encode status.
         emitter_color = theme.hub if hop.src == hub else (agent_color.get(hop.src) or theme.ink)
         text_color = emitter_color
         dot_color = emitter_color
         cx = sidebar_x + dot_r
         cy = y + 6 * SUPERSAMPLE
         draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=dot_color)
-        # The dot already encodes the emitter (matched to its node color),
-        # so the line shows the message body itself rather than spending
-        # the sidebar width on an `agent x -> agent y:` prefix. The body
-        # already leads with its own kind ("comms: ...", "status: ...").
+        # The dot already encodes the emitter, so the line shows the message body
+        # (which leads with its own kind) rather than an `agent x -> agent y:` prefix.
         text = hop.text
         if len(text) > LOG_TEXT_MAX:
             text = text[: LOG_TEXT_MAX - 1] + "..."
@@ -604,9 +596,8 @@ def _label_for(name: str, hub: str) -> str:
     """
     if name == hub:
         return name
-    # Single-letter synthetic ids ("a", "b") read better with the prefix;
-    # multi-character real agent ids ("tower-wsl-a581") already carry their
-    # own identity, and the prefix only widens the label into its neighbor.
+    # Single-letter synthetic ids read better with the prefix; multi-char real
+    # ids already carry identity, so prefixing only widens into the neighbor.
     if len(name) <= 2:
         return f"agent {name.lower()}"
     return name.lower()
@@ -684,10 +675,8 @@ def _save_gif(frames: list[Image.Image], out_path: Path) -> None:
         "P", palette=Image.Palette.ADAPTIVE, colors=PALETTE_COLORS, dither=Image.Dither.NONE
     )
     quantized = [f.quantize(palette=pal_image, dither=Image.Dither.NONE) for f in frames]
-    # `optimize=True` lets Pillow store per-frame diff rectangles when
-    # consecutive frames overlap, which cuts the file by ~3-4x without
-    # affecting determinism (Pillow's optimizer is a pure function of
-    # the frame stack, no timestamp embedding).
+    # `optimize=True` stores per-frame diff rectangles, cutting the file ~3-4x;
+    # deterministic since Pillow's optimizer is a pure function of the frames.
     quantized[0].save(
         out_path,
         format="GIF",

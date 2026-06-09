@@ -72,3 +72,26 @@ disallow_untyped_decorators = false
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
+
+[tool.agentic-os.code-comments]
+excludes = [
+    # The apply-agentic-os-hooks.py BEGIN/END markers are generated comments
+    # past line 1, so the YAML one-line-header rule cannot apply. Mirrors
+    # agentic-os and sibling consumer repos (ward, backend).
+    ".pre-commit-config.yaml",
+]
+
+[tool.agentic-os.documentation-layout]
+# Each workspace member carries an idiomatic co-located README next to the code
+# it documents, which the root/docs/skills location rule does not model. Excluded
+# per the agentic-os #22 escape hatch, mirroring how agentic-os excludes its own
+# subsystem dirs (warp, voice, visual). docs/generated/ holds generated semconv
+# artifacts (o2r-semconv.yaml, the JSON schema), not Markdown - a generated path.
+excludes = [
+    "**/README.md",
+    "docs/generated/**",
+    # The span-attribute registry: a single YAML block parsed by
+    # scripts/emit_protocol_artifacts.py to generate docs/generated/. It is one
+    # indivisible generated-source document, so the per-doc line cap cannot apply.
+    "docs/protocol-attributes.md",
+]

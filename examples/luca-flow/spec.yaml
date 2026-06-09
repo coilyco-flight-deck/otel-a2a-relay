@@ -1,18 +1,4 @@
-# AURORA microsite spec.
-#
-# This is what the team is building. Workers draw their tasks from here;
-# the validator checks submitted deliverables against the rules section.
-# The script (script.yaml) drives the *order* and the *deliberate failures*;
-# this file describes the steady-state target.
-#
-# Every page must satisfy:
-#   - exactly one <h1>
-#   - every <img> has alt text and a citation reference (data-nasa-id)
-#   - every NASA image referenced is in assets/img/nasa/SOURCES.yaml
-#   - all internal nav links resolve
-#   - min word count (per-page below)
-#   - no external <script> tags or runtime CDN refs
-
+# AURORA microsite spec: the steady-state target. Validation rules: see README.md.
 project:
   codename: AURORA
   brand: Vent Atelier

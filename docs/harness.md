@@ -47,3 +47,24 @@ Each of those gets its own harness once the basic shape is confirmed.
 ## Phoenix DB resets
 
 `phoenix serve` keeps state in `~/.phoenix/phoenix.db`. Across version upgrades the migration can fail with `alembic.script.revision.ResolutionError: No such revision or branch '...'`. Fix is `rm ~/.phoenix/phoenix.db` and restart - the harness is single-shot, the DB is disposable.
+
+## Sequencing gate
+
+The order is fixed and skipping step 2 is how the spec drifts from reality:
+
+1. Protocol doc + harness updated together.
+2. Harness re-run against a real Phoenix (`phoenix serve` locally, or the always-on stack via `make phoenix-up`). Both the spans query and the Sessions query must show the new attributes where the spec calls for them.
+3. Only then: relay code changes that depend on the new shape.
+
+`docs/protocol.md` is canonical. If doc and code disagree the doc wins, unless a real harness run proves the doc wrong - then the doc is rewritten and the version bumped (v0 -> v0.1 was the first such cycle, see otel-a2a-relay#1).
+
+## Validation queries
+
+Two GraphQL queries cover the surface:
+
+```graphql
+{ projects(first:1) { edges { node { spans(first:20) { edges { node { name spanKind attributes } } } } } } }
+{ projects(first:1) { edges { node { sessions(first:5) { edges { node { sessionId numTraces } } } } } } }
+```
+
+Phoenix's REST `/v1/projects/<id>/spans` shows span attributes but NOT Resource attributes or span links. To confirm what Phoenix actually exposes, GraphQL introspection is authoritative: `{ __type(name:"Span") { fields { name } } }`. If a field you expect is absent, Phoenix is dropping it and the spec must compensate (v0.1 dropped Resource attributes and span links for exactly this reason).

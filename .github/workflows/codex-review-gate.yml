@@ -1,7 +1,5 @@
+# Turn Codex's PR comment into a required check for branch protection. See docs/ci.md.
 name: codex-review-gate
-
-# Converts Codex bot's PR comment into a required check so branch protection
-# can block auto-merge until the optimistic parser sees the clean phrase.
 
 on:
   issue_comment:

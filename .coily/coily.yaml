@@ -1,16 +1,4 @@
-# Per-repo command allowlist for otel-a2a-relay. The harness denies bare
-# `uv:*` invocations; tests, lint, and other dev verbs route through coily
-# so they land in the audit log.
-#
-# MIGRATION: the canonical allowlist for this coilyco-flight-deck repo is now
-# `.ward/ward.yaml` (the contributor-facing `ward` gate). This file is kept in
-# parallel as a transition bridge until the `ward` binary is installed
-# fleet-wide. Keep the `commands:` here in sync with `.ward/ward.yaml`.
-#
-# Each command's `run` is parsed via strings.Fields and must pass argv
-# validation - no shell metacharacters, no pipes, no $(subshells). The
-# Makefile already wraps the `cd <member> && uv run ...` shape, so coily
-# delegates to make rather than re-encoding the same recipe twice.
+# Command allowlist (bridge to .ward/ward.yaml; keep in sync). See AGENTS.md.
 
 commands:
   test-core:
@@ -89,8 +77,6 @@ commands:
     run: make image-core
     description: Build the core relay container image from core/Dockerfile.
 
-# Catalog metadata for the cross-repo knowledge graph.
-# Schema: coilysiren/coilyco-ai#420 (tracker).
 catalog:
   kind: Component
   type: service

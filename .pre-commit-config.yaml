@@ -36,26 +36,22 @@ repos:
         files: ^\.coily/coily\.yaml$
         pass_filenames: false
 
-  # BEGIN managed by coilyco-ai/scripts/apply-commit-msg-hook.py
-  - repo: local
+  # BEGIN managed by agentic-os/scripts/apply-agentic-os-hooks.py
+  - repo: https://forgejo.coilysiren.me/coilyco-flight-deck/agentic-os
+    rev: v0.16.0
     hooks:
-      - id: closes-issue
-        name: commit closes a GitHub issue
-        description: Reject commit messages without a GitHub closing keyword (closes/fixes/resolves #N).
-        entry: python3 scripts/check-commit-closes-issue.py
-        language: system
-        stages: [commit-msg]
-  # END managed by coilyco-ai/scripts/apply-commit-msg-hook.py
-  
-  # BEGIN managed by coilyco-ai/scripts/apply-catalog-block-hook.py
-  - repo: local
-    hooks:
+      - id: catalog-doc-size
+      - id: catalog-trifecta
+      - id: documentation-layout
+      - id: context-load-points
+      - id: code-comments
       - id: catalog-block-present
-        name: .coily/coily.yaml catalog block present
-        description: Assert this repo declares its catalog metadata. See coilysiren/coilyco-ai#420.
-        entry: python3 scripts/check-catalog-block.py
-        language: system
-        always_run: true
-        pass_filenames: false
-        stages: [pre-commit]
-  # END managed by coilyco-ai/scripts/apply-catalog-block-hook.py
+      - id: validate-skills
+      - id: dead-cross-links
+      - id: repo-pointer-skills
+      - id: misplaced-skills
+      - id: merge-conflicts
+      - id: agent-compose-size
+      - id: agent-compose-dedup
+      - id: trufflehog
+  # END managed by agentic-os/scripts/apply-agentic-os-hooks.py

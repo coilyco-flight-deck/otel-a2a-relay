@@ -88,9 +88,8 @@ def _status_for(span: dict[str, Any]) -> str:
         return "in-flight"
     if state == "completed":
         return "completed"
-    # Span carries no explicit task state - synthesize from the events
-    # that the relay emits on state change. A `final=true` event
-    # implies the hop completed.
+    # No explicit task state on the span - synthesize from relay state-change
+    # events; a `final=true` event implies the hop completed.
     for ev in span.get("events") or []:
         ev_attrs = span_attrs(ev)
         if ev_attrs.get("final") is True:
@@ -194,26 +193,17 @@ def star_layout(
     n = len(leaves)
     if n == 0:
         return out
-    # Two leaves on a vertical line read as boring; rotate to horizontal
-    # so the chord runs across the canvas and the bow on each direction
-    # shows above/below the hub. For n>=3 the natural top-anchored star
-    # is recognizable, so we keep it.
-    # Elliptical radii: the star area is typically wider than it is tall,
-    # so spreading leaves further horizontally than vertically keeps long
-    # leaf labels from colliding while the vertical fit stays tight.
+    # n=2: rotate the chord horizontal so each direction's bow shows above/below
+    # the hub. Elliptical radii spread leaves wider than tall to fit long labels.
     if n == 2:
-        # Only width constrains horizontal layout. Reserve a wider
-        # margin so the longer-form leaf labels ("agent a", "agent b")
-        # do not clip against the canvas edges.
+        # Only width constrains horizontal layout; reserve a wider margin so the
+        # longer-form leaf labels do not clip the canvas edges.
         rx = width / 2.0 - max(margin, 80)
         ry = height / 2.0 - margin
         start = 0.0
     elif n == 4:
-        # Four leaves on the 12/3/6/9 axes put two of them dead-horizontal
-        # beside the hub, where their labels collide with the hub label.
-        # Rotate the star 45 degrees so the leaves sit in the corners, and
-        # spread them wide so the two top (and two bottom) labels clear
-        # each other horizontally.
+        # 12/3/6/9 axes would put two leaves dead-horizontal beside the hub label;
+        # rotate 45 degrees into the corners and spread wide so labels clear.
         rx = width / 2.0 - max(margin, 90)
         ry = height / 2.0 - margin
         start = -math.pi / 4

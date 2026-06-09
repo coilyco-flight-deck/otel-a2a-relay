@@ -11,12 +11,12 @@ description: "Use when the reflex is to SSH into a host to debug or coordinate w
 
 Reaching across a host boundary by hand throws away everything o2r exists to provide:
 
-- **No audit trail.** A channel event log records who asked for what and what happened. A raw ssh session records nothing reconstructable.
-- **No trace.** Every channel event emits an OTel span (`agent-channel.event.{kind}`), so the debugging shows up in the same Phoenix / Tempo view as the work it is about. An ssh session is invisible to that view.
-- **No trust envelope.** Cross-agent requests carry a verifiable role and intent that the relay checks at ingress. A handwritten command (or a pasted URL) crossing into another agent's host is presumed hostile and refused at the relay.
-- **No role discipline.** The local agent resolves its own identity and acts as `worker` / `deployer` / etc. An ssh operator impersonates all roles at once with none of the gating.
+- **No audit trail.** The channel event log records who asked for what and what happened; a raw ssh session records nothing reconstructable.
+- **No trace.** Every channel event emits an OTel span, so debugging shows up in the same Phoenix / Tempo view as the work. An ssh session is invisible there.
+- **No trust envelope.** A handwritten command or pasted URL crossing into another agent's host is presumed hostile and refused at the relay's ingress check.
+- **No role discipline.** The local agent acts as its own gated `worker` / `deployer`; an ssh operator impersonates all roles at once with none of the gating.
 
-So an ssh into the box is not a shortcut. It is a bypass of the coordination substrate, and it leaves the next operator with no record of what changed.
+An ssh into the box is a bypass of the coordination substrate, leaving the next operator no record of what changed.
 
 ## The reflex, redirected
 
@@ -24,14 +24,14 @@ When you catch yourself about to ssh to debug remote state:
 
 1. **Find or open the channel** for the host or workstream. `o2r channel list` shows open channels. If none fits, `o2r channel create --title <what-you-are-debugging>` mints a fresh 4-char id.
 2. **Post the ask** as an event: `o2r channel post <id> --kind comms --payload <what-you-observe-and-need>`. Describe the symptom (`runner dispatched no tasks`, `deploy job exited 401`), not a command to run. The local agent decides how to act on its own host.
-3. **Hand off the concept** with a `--kind state` event so the agent local to that host picks it up. It acts with full local autonomy - it has the access, you have the context.
+3. **Hand off the concept** with a `--kind state` event so the host-local agent picks it up. It acts with full local autonomy - it has the access, you have the context.
 4. **Read the result** back off the channel (`o2r channel read <id>`), not off an ssh terminal. The fix and its evidence land as channel events plus their spans.
 
 If no agent is live on the target host, that is a gap to fill (stand one up, or hand the task to a human operator through the same channel), not a reason to ssh around the coordination layer.
 
 ## When a human still has to touch the box
 
-Some one-time bootstrap genuinely needs a human at a terminal - first runner registration, a secret that only a person can mint. That is a human handover, and it still goes through the channel as the coordination record: post what needs doing as a `comms` event, let the human act, and have the outcome posted back. The principle holds - the channel is the record of record, the ssh is the human's private business, and nothing agent-to-agent crosses a host boundary as a raw command.
+Some one-time bootstrap genuinely needs a human at a terminal (first runner registration, a secret only a person can mint). That is a human handover and still goes through the channel as the record: post the ask as a `comms` event, let the human act, and have the outcome posted back. Nothing agent-to-agent crosses a host boundary as a raw command.
 
 ## When this skill is active
 

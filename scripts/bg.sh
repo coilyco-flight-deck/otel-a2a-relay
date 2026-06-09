@@ -1,11 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Tiny process manager. Stores pidfile + logfile under logs/<name>.{pid,log}.
-#
-#   bg.sh start <name> -- <cmd...>
-#   bg.sh stop  <name>
-#   bg.sh status <name>
+# Tiny process manager: pidfile + logfile under logs/<name>.{pid,log}.
+# Usage: bg.sh {start <name> -- <cmd...> | stop <name> | status <name>}
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOGS="$ROOT/logs"

@@ -1,26 +1,7 @@
-# AURORA luca-flow script.
-#
-# This is the ONLY place that contains explicit directional guidance like
-# "worker D, when you get your work, crash immediately." The orchestrator,
-# planner, validator, and workers all read this script at boot to know
-# what they should do when their turn comes up.
-#
-# The script drives a deterministic, offline run. Every fixture path
-# below is a real file under examples/luca-flow/fixtures/.
-#
-# Steps execute strictly sequentially. The orchestrator owns the loop:
-#
-#   for step in steps:
-#       planner.enqueue(step)        # tells planner "this is next"
-#       orchestrator.dispatch(step)  # spawns worker, awaits result
-#       (worker → orchestrator → validator → orchestrator)
-#       on outcome, orchestrator either marks done, retries, or escalates
-#
-# When all steps complete, orchestrator invokes the deployer.
-
+# AURORA luca-flow choreography (the only place behavior flags live). See README.md.
 session:
   id_prefix: "luca-aurora"
-  context_id_strategy: "deterministic"   # session.id = sha256(prefix+date)[:16]
+  context_id_strategy: "deterministic"
 
 roles:
   orchestrator:
@@ -161,7 +142,7 @@ steps:
     task_id: deploy
     behavior: deploy
     inputs:
-      stage_dir: ".luca-stage"   # raw worker outputs accumulate here as they pass validation
+      stage_dir: ".luca-stage"
     outputs:
       dist_dir: "dist"
       changelog: "dist/CHANGELOG.md"

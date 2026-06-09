@@ -17,19 +17,15 @@ spec:
     - Ingress
     - Egress
   ingress:
-    # Allow A2A traffic to the http port from anywhere in the cluster.
     - ports:
         - protocol: TCP
           port: 8080
   egress:
-    # DNS resolution.
     - ports:
         - protocol: UDP
           port: 53
         - protocol: TCP
           port: 53
-    # Span export to the OTLP/HTTP collector, peer forwarding over the
-    # tailnet (peer relays on :8080), and HTTPS out (TLS peers, SSM).
     - ports:
         - protocol: TCP
           port: 443

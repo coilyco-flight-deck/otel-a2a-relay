@@ -1,7 +1,4 @@
-# Self-hosted webfonts for the AURORA microsite.
-# All three are SIL Open Font License 1.1 - free for commercial and non-commercial
-# use, including embedding in websites. Committed to the repo so the build is
-# offline and deterministic.
+# Self-hosted webfonts (SIL Open Font License 1.1); per-font license/source below.
 fonts:
   - family: "Inter"
     file: "inter.woff2"
